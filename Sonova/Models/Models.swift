@@ -93,7 +93,7 @@ struct ResolvedStream: Hashable {
 
 struct DownloadJob: Identifiable, Hashable {
     let id: String
-    let track: SonovaTrack
+    var track: SonovaTrack
     var progress: Double = 0
     var bytesReceived: Int64 = 0
     var totalBytes: Int64 = 0

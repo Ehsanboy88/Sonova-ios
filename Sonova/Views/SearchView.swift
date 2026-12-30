@@ -243,7 +243,7 @@ struct ArtistDetailView: View {
                             downloads.enqueueBatch(topTracks, maxKbps: library.qualityCap.rawValue)
                         } label: {
                             Label(l.downloadAll, systemImage: "arrow.down.circle")
-                                .font(.subheadline.semibold())
+                                .font(.subheadline.weight(.semibold))
                                 .padding(.horizontal, 18).padding(.vertical, 10)
                                 .background(colors.surfaceElevated).foregroundStyle(colors.onSurface)
                                 .clipShape(Capsule())
@@ -340,7 +340,7 @@ struct AlbumDetailView: View {
                         }
                         Button { downloads.enqueueBatch(tracks, maxKbps: library.qualityCap.rawValue) } label: {
                             Label(l.downloadAll, systemImage: "arrow.down.circle")
-                                .font(.subheadline.semibold()).padding(.horizontal, 18).padding(.vertical, 10)
+                                .font(.subheadline.weight(.semibold)).padding(.horizontal, 18).padding(.vertical, 10)
                                 .background(colors.surfaceElevated).foregroundStyle(colors.onSurface).clipShape(Capsule())
                         }
                     }
@@ -391,7 +391,7 @@ struct PlaylistDetailView: View {
                         }
                         Button { downloads.enqueueBatch(activeTracks, maxKbps: library.qualityCap.rawValue) } label: {
                             Label(l.downloadAll, systemImage: "arrow.down.circle")
-                                .font(.subheadline.semibold()).padding(.horizontal, 14).padding(.vertical, 10)
+                                .font(.subheadline.weight(.semibold)).padding(.horizontal, 14).padding(.vertical, 10)
                                 .background(colors.surfaceElevated).foregroundStyle(colors.onSurface).clipShape(Capsule())
                         }
                         if let m3u = library.exportM3U(for: SonovaPlaylist(id: playlist.id, title: playlist.title, tracks: activeTracks)) {
