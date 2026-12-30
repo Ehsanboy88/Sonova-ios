@@ -50,7 +50,7 @@ struct LibraryView: View {
                     Label("\(l.stats) (\(library.totalPlays))", systemImage: "chart.bar.fill").foregroundStyle(colors.onSurface)
                 }
             }
-            .listRowBackground(colors.surface)
+            .listRowBackground(colors.surface.opacity(colors.isDark ? 0.52 : 0.72))
 
             // Active / recent download jobs
             if !downloads.jobs.isEmpty {
@@ -78,7 +78,7 @@ struct LibraryView: View {
                         downloads.clearFinished()
                     }.font(.caption)
                 }
-                .listRowBackground(colors.surface)
+                .listRowBackground(colors.surface.opacity(colors.isDark ? 0.52 : 0.72))
             }
 
             // Playlists
@@ -101,7 +101,7 @@ struct LibraryView: View {
                         for i in offsets { library.deletePlaylist(library.playlists[i].id) }
                     }
                 }
-                .listRowBackground(colors.surface)
+                .listRowBackground(colors.surface.opacity(colors.isDark ? 0.52 : 0.72))
             }
 
             // Favorites
@@ -114,7 +114,7 @@ struct LibraryView: View {
                     }
                 }
             }
-            .listRowBackground(colors.surface)
+            .listRowBackground(colors.surface.opacity(colors.isDark ? 0.52 : 0.72))
 
             // Downloaded / Offline tracks
             Section("\(l.downloads) (\(library.downloadedTracks.count))") {
@@ -129,10 +129,10 @@ struct LibraryView: View {
                     }
                 }
             }
-            .listRowBackground(colors.surface)
+            .listRowBackground(colors.surface.opacity(colors.isDark ? 0.52 : 0.72))
         }
         .scrollContentBackground(.hidden)
-        .background(colors.background.ignoresSafeArea())
+        .background(SonovaAmbientBackground())
         .navigationTitle(l.library)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 110) }

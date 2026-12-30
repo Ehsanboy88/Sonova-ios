@@ -18,7 +18,7 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.segmented)
             }
-            .listRowBackground(colors.surface)
+            .listRowBackground(colors.surface.opacity(colors.isDark ? 0.52 : 0.72))
 
             // Appearance & 6 Sonova Palettes
             Section(l.appearance) {
@@ -48,7 +48,7 @@ struct SettingsView: View {
                     }
                 }
             }
-            .listRowBackground(colors.surface)
+            .listRowBackground(colors.surface.opacity(colors.isDark ? 0.52 : 0.72))
 
             // Playback & Downloads
             Section(l.isFa ? "پخش و دانلود" : "Playback & Downloads") {
@@ -67,7 +67,7 @@ struct SettingsView: View {
                     PlayerEngine.shared.applyEQ(newVal)
                 }
             }
-            .listRowBackground(colors.surface)
+            .listRowBackground(colors.surface.opacity(colors.isDark ? 0.52 : 0.72))
 
             // Storage & Data
             Section(l.storage) {
@@ -86,7 +86,7 @@ struct SettingsView: View {
                     Text(l.isFa ? "کش پاک شد ✓" : "Cache cleared ✓").font(.caption).foregroundStyle(colors.primary)
                 }
             }
-            .listRowBackground(colors.surface)
+            .listRowBackground(colors.surface.opacity(colors.isDark ? 0.52 : 0.72))
 
             // About
             Section(l.isFa ? "درباره Sonova iOS" : "About") {
@@ -97,10 +97,10 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundStyle(colors.onSurfaceMuted)
             }
-            .listRowBackground(colors.surface)
+            .listRowBackground(colors.surface.opacity(colors.isDark ? 0.52 : 0.72))
         }
         .scrollContentBackground(.hidden)
-        .background(colors.background.ignoresSafeArea())
+        .background(SonovaAmbientBackground())
         .navigationTitle(l.settings)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 110) }

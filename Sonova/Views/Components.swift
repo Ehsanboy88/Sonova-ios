@@ -3,11 +3,13 @@ import SwiftUI
 struct ArtworkView: View {
     let urlString: String?
     var size: CGFloat = 52
-    var cornerRadius: CGFloat = 10
+    var cornerRadius: CGFloat = 12
     var fallbackIcon: String = "music.note"
+    var showRim: Bool = true
     @Environment(\.sonovaColors) private var colors
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         Group {
             if let s = urlString, let url = URL(string: s) {
                 AsyncImage(url: url) { phase in
@@ -23,15 +25,31 @@ struct ArtworkView: View {
             }
         }
         .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .clipShape(shape)
+        .overlay {
+            if showRim {
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(colors.isDark ? 0.22 : 0.65), .clear, colors.primary.opacity(0.16)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.75
+                )
+            }
+        }
     }
 
     private var placeholder: some View {
         ZStack {
-            colors.surfaceElevated
+            LinearGradient(
+                colors: [colors.surfaceElevated, colors.primary.opacity(0.24)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
             Image(systemName: fallbackIcon)
                 .font(.system(size: size * 0.36, weight: .semibold))
-                .foregroundStyle(colors.primary.opacity(0.85))
+                .foregroundStyle(colors.primary.opacity(0.9))
         }
     }
 }
@@ -51,7 +69,15 @@ struct TrackRow: View {
         let activeJob = downloads.jobs.first(where: { $0.id == track.id && ($0.status == .queued || $0.status == .resolving || $0.status == .downloading) })
 
         HStack(spacing: 12) {
-            ArtworkView(urlString: track.artworkURL, size: 50, cornerRadius: 10, fallbackIcon: track.isRadioStream ? "radio" : "music.note")
+            ZStack {
+                ArtworkView(urlString: track.artworkURL, size: 50, cornerRadius: 11, fallbackIcon: track.isRadioStream ? "radio" : "music.note")
+                if isCurrent {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(Color.black.opacity(0.42))
+                        .frame(width: 50, height: 50)
+                    SonovaEqualizerBars(isPlaying: player.isPlaying, color: colors.primary, height: 18)
+                }
+            }
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(track.title)
@@ -73,7 +99,7 @@ struct TrackRow: View {
                             .font(.system(size: 9, weight: .bold))
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1)
-                            .background(colors.primary.opacity(0.18))
+                            .background(colors.primary.opacity(0.20))
                             .foregroundStyle(colors.primary)
                             .clipShape(Capsule())
                     }
@@ -93,7 +119,7 @@ struct TrackRow: View {
                     } label: {
                         Image(systemName: "arrow.down.to.line.circle")
                             .font(.title3)
-                            .foregroundStyle(colors.onSurfaceMuted)
+                            .foregroundStyle(colors.onSurfaceMuted.opacity(0.9))
                     }
                     .buttonStyle(.plain)
                 }
@@ -142,7 +168,14 @@ struct TrackRow: View {
             }
             .buttonStyle(.plain)
         }
-        .padding(.vertical, 6)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background {
+            if isCurrent {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(colors.primary.opacity(colors.isDark ? 0.14 : 0.12))
+            }
+        }
         .contentShape(Rectangle())
         .onTapGesture {
             player.playTrack(track, in: queueContext)
@@ -150,25 +183,86 @@ struct TrackRow: View {
     }
 }
 
+/// Native Liquid Glass tab-bar accessory for iOS 26.1+ (fuses straight into the system glass bar).
+@available(iOS 26.1, *)
+struct GlassTabMiniPlayer: View {
+    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+    @Environment(PlayerEngine.self) private var player
+    @Environment(\.sonovaColors) private var colors
+
+    var body: some View {
+        if let track = player.currentTrack {
+            let isCompact = (placement == .inline)
+            HStack(spacing: isCompact ? 8 : 10) {
+                ArtworkView(urlString: track.artworkURL, size: isCompact ? 28 : 36, cornerRadius: isCompact ? 6 : 8, fallbackIcon: track.isRadioStream ? "radio" : "music.note")
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(player.liveRadioTitle.isEmpty ? track.title : player.liveRadioTitle)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(colors.onSurface)
+                        .lineLimit(1)
+                    if !isCompact {
+                        Text(player.isResolving ? "Resolving..." : (player.liveRadioTitle.isEmpty ? track.artist : track.title))
+                            .font(.caption2)
+                            .foregroundStyle(colors.onSurfaceMuted)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 4)
+                if player.isResolving {
+                    ProgressView().controlSize(.small).tint(colors.primary)
+                } else {
+                    Button { player.togglePlayPause() } label: {
+                        Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                            .font(isCompact ? .subheadline.weight(.semibold) : .body.weight(.semibold))
+                            .foregroundStyle(colors.primary)
+                            .frame(width: 30, height: 30)
+                    }
+                    .buttonStyle(.plain)
+                }
+                if !isCompact {
+                    Button { player.next() } label: {
+                        Image(systemName: "forward.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(colors.onSurface)
+                            .frame(width: 28, height: 30)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 12)
+            .contentShape(Rectangle())
+            .onTapGesture { player.showFullPlayer = true }
+            .contextMenu {
+                Button("Stop", systemImage: "stop.fill") { player.stop() }
+            }
+        }
+    }
+}
+
+/// Floating Liquid Glass mini-player pill for iOS 17–25 fallback.
 struct MiniPlayerBar: View {
     @Environment(PlayerEngine.self) private var player
     @Environment(\.sonovaColors) private var colors
 
     var body: some View {
-        guard let track = player.currentTrack else { return AnyView(EmptyView()) }
-        return AnyView(
+        if let track = player.currentTrack {
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
-                    ArtworkView(urlString: track.artworkURL, size: 42, cornerRadius: 8, fallbackIcon: track.isRadioStream ? "radio" : "music.note")
+                    ArtworkView(urlString: track.artworkURL, size: 42, cornerRadius: 10, fallbackIcon: track.isRadioStream ? "radio" : "music.note")
                     VStack(alignment: .leading, spacing: 2) {
                         Text(player.liveRadioTitle.isEmpty ? track.title : player.liveRadioTitle)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(colors.onSurface)
                             .lineLimit(1)
-                        Text(player.isResolving ? "Resolving stream..." : (player.liveRadioTitle.isEmpty ? track.artist : track.title))
-                            .font(.caption)
-                            .foregroundStyle(colors.onSurfaceMuted)
-                            .lineLimit(1)
+                        HStack(spacing: 5) {
+                            if player.isPlaying && !player.isResolving {
+                                SonovaEqualizerBars(isPlaying: true, color: colors.primary, height: 10)
+                            }
+                            Text(player.isResolving ? "Resolving stream..." : (player.liveRadioTitle.isEmpty ? track.artist : track.title))
+                                .font(.caption)
+                                .foregroundStyle(colors.onSurfaceMuted)
+                                .lineLimit(1)
+                        }
                     }
                     Spacer()
                     if player.isResolving {
@@ -191,23 +285,62 @@ struct MiniPlayerBar: View {
                     .buttonStyle(.plain)
                 }
                 .padding(.horizontal, 12)
-                .padding(.vertical, 8)
+                .padding(.vertical, 9)
 
                 if !track.isRadioStream && player.duration > 0 {
                     GeometryReader { geo in
-                        Rectangle()
-                            .fill(colors.primary)
-                            .frame(width: geo.size.width * min(1, max(0, player.currentTime / player.duration)), height: 2)
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(colors.onSurface.opacity(0.08))
+                            Capsule()
+                                .fill(LinearGradient(colors: [colors.primary, colors.secondary], startPoint: .leading, endPoint: .trailing))
+                                .frame(width: geo.size.width * min(1, max(0, player.currentTime / player.duration)))
+                        }
                     }
-                    .frame(height: 2)
+                    .frame(height: 2.5)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 4)
                 }
             }
-            .background(.ultraThinMaterial)
-            .background(colors.surface.opacity(0.92))
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(colors.primary.opacity(0.22), lineWidth: 1))
-            .shadow(color: .black.opacity(0.32), radius: 14, y: 6)
+            .sonovaGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous), colors: colors, interactive: true, elevated: true)
             .onTapGesture { player.showFullPlayer = true }
-        )
+        }
+    }
+}
+
+/// Custom tactile Liquid Glass segmented switcher used inside FullPlayer and Radio.
+struct SonovaGlassSegmented: View {
+    let options: [String]
+    @Binding var selection: Int
+    @Environment(\.sonovaColors) private var colors
+    @Namespace private var ns
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(Array(options.enumerated()), id: \.offset) { idx, title in
+                let isSelected = (selection == idx)
+                Button {
+                    withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
+                        selection = idx
+                    }
+                } label: {
+                    Text(title)
+                        .font(.caption.weight(isSelected ? .bold : .semibold))
+                        .foregroundStyle(isSelected ? colors.background : colors.onSurface.opacity(0.82))
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background {
+                            if isSelected {
+                                Capsule()
+                                    .fill(LinearGradient(colors: [colors.primary, colors.secondary], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                    .matchedGeometryEffect(id: "seg", in: ns)
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(4)
+        .sonovaGlass(in: Capsule(), colors: colors, interactive: false)
     }
 }

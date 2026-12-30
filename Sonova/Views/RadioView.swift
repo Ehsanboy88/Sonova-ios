@@ -15,14 +15,10 @@ struct RadioView: View {
 
     var body: some View {
         let l = L10n(lang: library.language)
-        VStack(spacing: 10) {
-            Picker("", selection: $mode) {
-                Text(l.liveRadio).tag(0)
-                Text(l.seedStations).tag(1)
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal)
-            .padding(.top, 8)
+        VStack(spacing: 12) {
+            SonovaGlassSegmented(options: [l.liveRadio, l.seedStations], selection: $mode)
+                .padding(.horizontal)
+                .padding(.top, 8)
 
             if mode == 0 {
                 HStack(spacing: 10) {
@@ -31,23 +27,24 @@ struct RadioView: View {
                         .submitLabel(.search)
                         .onSubmit { Task { await loadStations() } }
                 }
-                .padding(10)
-                .background(colors.surfaceElevated)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .padding(12)
+                .sonovaGlass(in: Capsule(), colors: colors, interactive: true)
                 .padding(.horizontal)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(tags, id: \.self) { tag in
+                            let selected = (selectedTag == tag)
                             Button {
                                 selectedTag = tag
                                 Task { await loadStations() }
                             } label: {
                                 Text(tag)
                                     .font(.caption.weight(.semibold))
-                                    .padding(.horizontal, 14).padding(.vertical, 7)
-                                    .background(selectedTag == tag ? colors.primary : colors.surface)
-                                    .foregroundStyle(selectedTag == tag ? colors.background : colors.onSurface)
+                                    .padding(.horizontal, 14).padding(.vertical, 8)
+                                    .background(selected ? colors.primary : colors.surfaceElevated.opacity(0.65))
+                                    .foregroundStyle(selected ? colors.background : colors.onSurface)
+                                    .overlay(Capsule().strokeBorder(Color.white.opacity(selected ? 0 : 0.14), lineWidth: 0.7))
                                     .clipShape(Capsule())
                             }.buttonStyle(.plain)
                         }
@@ -59,13 +56,15 @@ struct RadioView: View {
                     Spacer(); ProgressView().tint(colors.primary); Spacer()
                 } else {
                     ScrollView {
-                        LazyVStack(spacing: 0) {
+                        LazyVStack(spacing: 2) {
                             ForEach(stations) { st in
                                 TrackRow(track: st, queueContext: stations, showDownload: false)
-                                    .padding(.horizontal)
                             }
                         }
-                        .padding(.bottom, 130)
+                        .padding(8)
+                        .sonovaFrostedPanel(colors: colors, cornerRadius: 24)
+                        .padding(.horizontal)
+                        .padding(.bottom, 140)
                     }
                 }
             } else {
@@ -80,28 +79,35 @@ struct RadioView: View {
                                     }
                                 }
                             } label: {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Image(systemName: "waveform.path.ecg")
-                                        .font(.title2).foregroundStyle(colors.primary)
+                                VStack(alignment: .leading, spacing: 10) {
+                                    ZStack {
+                                        Circle()
+                                            .fill(colors.primary.opacity(0.18))
+                                            .frame(width: 42, height: 42)
+                                        Image(systemName: "waveform.path.ecg")
+                                            .font(.title3.weight(.semibold))
+                                            .foregroundStyle(colors.primary)
+                                    }
                                     Text("\(genre) Radio")
-                                        .font(.headline).foregroundStyle(colors.onSurface)
+                                        .font(.headline)
+                                        .foregroundStyle(colors.onSurface)
                                     Text(l.isFa ? "صف پخش بی‌پایان" : "Non-stop mix")
-                                        .font(.caption2).foregroundStyle(colors.onSurfaceMuted)
+                                        .font(.caption2)
+                                        .foregroundStyle(colors.onSurfaceMuted)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(16)
-                                .background(colors.surfaceElevated)
-                                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .sonovaGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous), colors: colors, interactive: true)
                             }
                             .buttonStyle(.plain)
                         }
                     }
                     .padding()
-                    .padding(.bottom, 120)
+                    .padding(.bottom, 130)
                 }
             }
         }
-        .background(colors.background.ignoresSafeArea())
+        .background(SonovaAmbientBackground())
         .navigationTitle(l.radio)
         .navigationBarTitleDisplayMode(.inline)
         .task { if stations.isEmpty { await loadStations() } }

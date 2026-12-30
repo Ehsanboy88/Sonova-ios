@@ -14,7 +14,7 @@ struct SearchView: View {
     var body: some View {
         let l = L10n(lang: library.language)
         VStack(spacing: 0) {
-            // Search Box
+            // Floating Liquid Glass Search Box
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").foregroundStyle(colors.primary)
                 TextField(l.searchPlaceholder, text: $query)
@@ -36,9 +36,9 @@ struct SearchView: View {
                         .foregroundStyle(colors.primary)
                 }
             }
-            .padding(12)
-            .background(colors.surfaceElevated)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .sonovaGlass(in: Capsule(), colors: colors, interactive: true)
             .padding(.horizontal)
             .padding(.top, 8)
 
@@ -46,6 +46,7 @@ struct SearchView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(SearchCategory.allCases) { cat in
+                        let selected = (category == cat)
                         Button {
                             category = cat
                         } label: {
@@ -53,8 +54,9 @@ struct SearchView: View {
                                 .font(.caption.weight(.semibold))
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 8)
-                                .background(category == cat ? colors.primary : colors.surface)
-                                .foregroundStyle(category == cat ? colors.background : colors.onSurface)
+                                .background(selected ? colors.primary : colors.surfaceElevated.opacity(0.65))
+                                .foregroundStyle(selected ? colors.background : colors.onSurface)
+                                .overlay(Capsule().strokeBorder(Color.white.opacity(selected ? 0 : 0.14), lineWidth: 0.7))
                                 .clipShape(Capsule())
                         }
                         .buttonStyle(.plain)
@@ -75,38 +77,51 @@ struct SearchView: View {
                             Text(l.isFa ? "جستجوهای اخیر" : "Recent Searches")
                                 .font(.headline)
                                 .foregroundStyle(colors.onSurface)
-                            ForEach(library.searchHistory, id: \.self) { term in
-                                Button {
-                                    query = term
-                                    Task { await runSearch() }
-                                } label: {
-                                    HStack {
-                                        Image(systemName: "clock.arrow.circlepath").foregroundStyle(colors.onSurfaceMuted)
-                                        Text(term).foregroundStyle(colors.onSurface)
-                                        Spacer()
+                            VStack(spacing: 2) {
+                                ForEach(library.searchHistory, id: \.self) { term in
+                                    Button {
+                                        query = term
+                                        Task { await runSearch() }
+                                    } label: {
+                                        HStack {
+                                            Image(systemName: "clock.arrow.circlepath").foregroundStyle(colors.primary)
+                                            Text(term).foregroundStyle(colors.onSurface)
+                                            Spacer()
+                                            Image(systemName: "arrow.up.left").font(.caption2).foregroundStyle(colors.onSurfaceMuted)
+                                        }
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 10)
                                     }
-                                    .padding(.vertical, 6)
+                                    .buttonStyle(.plain)
                                 }
                             }
+                            .sonovaFrostedPanel(colors: colors, cornerRadius: 20)
                         } else {
-                            VStack(spacing: 10) {
-                                Image(systemName: "link.badge.plus").font(.largeTitle).foregroundStyle(colors.primary)
+                            VStack(spacing: 12) {
+                                ZStack {
+                                    Circle()
+                                        .fill(colors.primary.opacity(0.16))
+                                        .frame(width: 68, height: 68)
+                                    Image(systemName: "link.badge.plus").font(.title).foregroundStyle(colors.primary)
+                                }
                                 Text(l.isFa ? "هر آهنگی رو سرچ کن یا لینک Spotify / Deezer / Apple / YouTube / SoundCloud پیست کن" : "Search across Deezer, Apple Music & Audius — or paste any Spotify, Deezer, Apple Music, YouTube or SoundCloud link.")
                                     .font(.subheadline)
                                     .foregroundStyle(colors.onSurfaceMuted)
                                     .multilineTextAlignment(.center)
                             }
+                            .padding(24)
                             .frame(maxWidth: .infinity)
-                            .padding(.top, 50)
+                            .sonovaFrostedPanel(colors: colors, cornerRadius: 24)
+                            .padding(.top, 30)
                         }
                     }
                     .padding()
                 }
             } else {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 16) {
+                    LazyVStack(alignment: .leading, spacing: 18) {
                         if (category == .all || category == .artists), !results.artists.isEmpty {
-                            VStack(alignment: .leading, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 10) {
                                 Text(SearchCategory.artists.label(library.language)).font(.headline).padding(.horizontal)
                                 ScrollView(.horizontal, showsIndicators: false) {
                                     HStack(spacing: 14) {
@@ -129,58 +144,74 @@ struct SearchView: View {
                         }
 
                         if (category == .all || category == .songs), !results.tracks.isEmpty {
-                            VStack(alignment: .leading, spacing: 4) {
+                            VStack(alignment: .leading, spacing: 8) {
                                 Text(SearchCategory.songs.label(library.language)).font(.headline).padding(.horizontal)
-                                ForEach(results.tracks) { track in
-                                    TrackRow(track: track, queueContext: results.tracks)
-                                        .padding(.horizontal)
+                                VStack(spacing: 2) {
+                                    ForEach(results.tracks) { track in
+                                        TrackRow(track: track, queueContext: results.tracks)
+                                    }
                                 }
+                                .padding(8)
+                                .sonovaFrostedPanel(colors: colors, cornerRadius: 22)
+                                .padding(.horizontal)
                             }
                         }
 
                         if (category == .all || category == .albums), !results.albums.isEmpty {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text(SearchCategory.albums.label(library.language)).font(.headline).padding(.horizontal)
-                                ForEach(results.albums) { album in
-                                    NavigationLink {
-                                        AlbumDetailView(album: album)
-                                    } label: {
-                                        HStack(spacing: 12) {
-                                            ArtworkView(urlString: album.artworkURL, size: 52, cornerRadius: 10)
-                                            VStack(alignment: .leading, spacing: 2) {
-                                                Text(album.title).font(.subheadline.weight(.semibold)).foregroundStyle(colors.onSurface)
-                                                Text(album.artist).font(.caption).foregroundStyle(colors.onSurfaceMuted)
+                                VStack(spacing: 4) {
+                                    ForEach(results.albums) { album in
+                                        NavigationLink {
+                                            AlbumDetailView(album: album)
+                                        } label: {
+                                            HStack(spacing: 12) {
+                                                ArtworkView(urlString: album.artworkURL, size: 52, cornerRadius: 10)
+                                                VStack(alignment: .leading, spacing: 2) {
+                                                    Text(album.title).font(.subheadline.weight(.semibold)).foregroundStyle(colors.onSurface)
+                                                    Text(album.artist).font(.caption).foregroundStyle(colors.onSurfaceMuted)
+                                                }
+                                                Spacer()
+                                                Image(systemName: "chevron.right").font(.caption).foregroundStyle(colors.onSurfaceMuted)
                                             }
-                                            Spacer()
-                                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(colors.onSurfaceMuted)
+                                            .padding(.horizontal, 10)
+                                            .padding(.vertical, 6)
                                         }
-                                        .padding(.horizontal)
+                                        .buttonStyle(.plain)
                                     }
-                                    .buttonStyle(.plain)
                                 }
+                                .padding(6)
+                                .sonovaFrostedPanel(colors: colors, cornerRadius: 22)
+                                .padding(.horizontal)
                             }
                         }
 
                         if (category == .all || category == .playlists), !results.playlists.isEmpty {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text(SearchCategory.playlists.label(library.language)).font(.headline).padding(.horizontal)
-                                ForEach(results.playlists) { pl in
-                                    NavigationLink {
-                                        PlaylistDetailView(playlist: pl)
-                                    } label: {
-                                        HStack(spacing: 12) {
-                                            ArtworkView(urlString: pl.artworkURL, size: 52, cornerRadius: 10)
-                                            VStack(alignment: .leading, spacing: 2) {
-                                                Text(pl.title).font(.subheadline.weight(.semibold)).foregroundStyle(colors.onSurface)
-                                                Text(pl.subtitle ?? "Playlist").font(.caption).foregroundStyle(colors.onSurfaceMuted)
+                                VStack(spacing: 4) {
+                                    ForEach(results.playlists) { pl in
+                                        NavigationLink {
+                                            PlaylistDetailView(playlist: pl)
+                                        } label: {
+                                            HStack(spacing: 12) {
+                                                ArtworkView(urlString: pl.artworkURL, size: 52, cornerRadius: 10)
+                                                VStack(alignment: .leading, spacing: 2) {
+                                                    Text(pl.title).font(.subheadline.weight(.semibold)).foregroundStyle(colors.onSurface)
+                                                    Text(pl.subtitle ?? "Playlist").font(.caption).foregroundStyle(colors.onSurfaceMuted)
+                                                }
+                                                Spacer()
+                                                Image(systemName: "chevron.right").font(.caption).foregroundStyle(colors.onSurfaceMuted)
                                             }
-                                            Spacer()
-                                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(colors.onSurfaceMuted)
+                                            .padding(.horizontal, 10)
+                                            .padding(.vertical, 6)
                                         }
-                                        .padding(.horizontal)
+                                        .buttonStyle(.plain)
                                     }
-                                    .buttonStyle(.plain)
                                 }
+                                .padding(6)
+                                .sonovaFrostedPanel(colors: colors, cornerRadius: 22)
+                                .padding(.horizontal)
                             }
                         }
 
@@ -188,11 +219,11 @@ struct SearchView: View {
                             Text(l.noResults).foregroundStyle(colors.onSurfaceMuted).frame(maxWidth: .infinity).padding(.top, 40)
                         }
                     }
-                    .padding(.bottom, 130)
+                    .padding(.bottom, 140)
                 }
             }
         }
-        .background(colors.background.ignoresSafeArea())
+        .background(SonovaAmbientBackground())
         .navigationTitle(l.search)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -224,7 +255,8 @@ struct ArtistDetailView: View {
         let l = L10n(lang: library.language)
         ScrollView {
             VStack(spacing: 20) {
-                ArtworkView(urlString: artist.artworkURL, size: 150, cornerRadius: 75, fallbackIcon: "person.fill")
+                ArtworkView(urlString: artist.artworkURL, size: 156, cornerRadius: 78, fallbackIcon: "person.fill")
+                    .shadow(color: colors.primary.opacity(0.28), radius: 22, y: 10)
                     .padding(.top, 12)
                 Text(artist.name).font(.title.bold()).foregroundStyle(colors.onSurface)
 
@@ -235,7 +267,7 @@ struct ArtistDetailView: View {
                         } label: {
                             Label(l.isFa ? "پخش" : "Play", systemImage: "play.fill")
                                 .font(.subheadline.bold())
-                                .padding(.horizontal, 24).padding(.vertical, 10)
+                                .padding(.horizontal, 24).padding(.vertical, 11)
                                 .background(colors.primary).foregroundStyle(colors.background)
                                 .clipShape(Capsule())
                         }
@@ -244,19 +276,25 @@ struct ArtistDetailView: View {
                         } label: {
                             Label(l.downloadAll, systemImage: "arrow.down.circle")
                                 .font(.subheadline.weight(.semibold))
-                                .padding(.horizontal, 18).padding(.vertical, 10)
-                                .background(colors.surfaceElevated).foregroundStyle(colors.onSurface)
-                                .clipShape(Capsule())
+                                .padding(.horizontal, 18).padding(.vertical, 11)
+                                .foregroundStyle(colors.onSurface)
+                                .sonovaGlass(in: Capsule(), colors: colors, interactive: true)
                         }
+                        .buttonStyle(.plain)
                     }
                 }
 
                 if isLoading { ProgressView().tint(colors.primary) }
 
                 if !topTracks.isEmpty {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 8) {
                         Text(l.isFa ? "آهنگ‌های برتر" : "Top Tracks").font(.headline).padding(.horizontal)
-                        ForEach(topTracks) { t in TrackRow(track: t, queueContext: topTracks).padding(.horizontal) }
+                        VStack(spacing: 2) {
+                            ForEach(topTracks) { t in TrackRow(track: t, queueContext: topTracks) }
+                        }
+                        .padding(8)
+                        .sonovaFrostedPanel(colors: colors, cornerRadius: 22)
+                        .padding(.horizontal)
                     }
                 }
 
@@ -267,10 +305,13 @@ struct ArtistDetailView: View {
                             HStack(spacing: 12) {
                                 ForEach(albums) { al in
                                     NavigationLink { AlbumDetailView(album: al) } label: {
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            ArtworkView(urlString: al.artworkURL, size: 112, cornerRadius: 12)
+                                        VStack(alignment: .leading, spacing: 6) {
+                                            ArtworkView(urlString: al.artworkURL, size: 112, cornerRadius: 14)
                                             Text(al.title).font(.caption.weight(.semibold)).foregroundStyle(colors.onSurface).lineLimit(1)
-                                        }.frame(width: 112)
+                                        }
+                                        .frame(width: 112)
+                                        .padding(6)
+                                        .sonovaFrostedPanel(colors: colors, cornerRadius: 18)
                                     }.buttonStyle(.plain)
                                 }
                             }.padding(.horizontal)
@@ -296,9 +337,9 @@ struct ArtistDetailView: View {
                     }
                 }
             }
-            .padding(.bottom, 130)
+            .padding(.bottom, 140)
         }
-        .background(colors.background.ignoresSafeArea())
+        .background(SonovaArtworkBackdrop(urlString: artist.artworkURL))
         .navigationTitle(artist.name)
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -325,7 +366,9 @@ struct AlbumDetailView: View {
         let l = L10n(lang: library.language)
         ScrollView {
             VStack(spacing: 16) {
-                ArtworkView(urlString: album.artworkURL, size: 170, cornerRadius: 16).padding(.top, 12)
+                ArtworkView(urlString: album.artworkURL, size: 180, cornerRadius: 20)
+                    .shadow(color: colors.primary.opacity(0.28), radius: 22, y: 10)
+                    .padding(.top, 12)
                 Text(album.title).font(.title2.bold()).foregroundStyle(colors.onSurface).multilineTextAlignment(.center)
                 if !album.artist.isEmpty { Text(album.artist).font(.subheadline).foregroundStyle(colors.onSurfaceMuted) }
 
@@ -335,24 +378,31 @@ struct AlbumDetailView: View {
                             if let f = tracks.first { player.playTrack(f, in: tracks) }
                         } label: {
                             Label(l.isFa ? "پخش" : "Play", systemImage: "play.fill")
-                                .font(.subheadline.bold()).padding(.horizontal, 24).padding(.vertical, 10)
+                                .font(.subheadline.bold()).padding(.horizontal, 24).padding(.vertical, 11)
                                 .background(colors.primary).foregroundStyle(colors.background).clipShape(Capsule())
                         }
                         Button { downloads.enqueueBatch(tracks, maxKbps: library.qualityCap.rawValue) } label: {
                             Label(l.downloadAll, systemImage: "arrow.down.circle")
-                                .font(.subheadline.weight(.semibold)).padding(.horizontal, 18).padding(.vertical, 10)
-                                .background(colors.surfaceElevated).foregroundStyle(colors.onSurface).clipShape(Capsule())
+                                .font(.subheadline.weight(.semibold)).padding(.horizontal, 18).padding(.vertical, 11)
+                                .foregroundStyle(colors.onSurface)
+                                .sonovaGlass(in: Capsule(), colors: colors, interactive: true)
                         }
+                        .buttonStyle(.plain)
                     }
                 }
                 if isLoading { ProgressView().tint(colors.primary) }
-                LazyVStack(spacing: 0) {
-                    ForEach(tracks) { t in TrackRow(track: t, queueContext: tracks).padding(.horizontal) }
+                if !tracks.isEmpty {
+                    LazyVStack(spacing: 2) {
+                        ForEach(tracks) { t in TrackRow(track: t, queueContext: tracks) }
+                    }
+                    .padding(8)
+                    .sonovaFrostedPanel(colors: colors, cornerRadius: 22)
+                    .padding(.horizontal)
                 }
             }
-            .padding(.bottom, 130)
+            .padding(.bottom, 140)
         }
-        .background(colors.background.ignoresSafeArea())
+        .background(SonovaArtworkBackdrop(urlString: album.artworkURL))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             tracks = await MusicCatalogService.shared.fetchAlbumTracks(remoteId: album.id, fallbackArtwork: album.artworkURL)
@@ -374,9 +424,12 @@ struct PlaylistDetailView: View {
     var body: some View {
         let l = L10n(lang: library.language)
         let activeTracks = playlist.isRemoteCollection ? tracks : playlist.tracks
+        let art = playlist.artworkURL ?? activeTracks.first?.artworkURL
         ScrollView {
             VStack(spacing: 16) {
-                ArtworkView(urlString: playlist.artworkURL ?? activeTracks.first?.artworkURL, size: 170, cornerRadius: 16).padding(.top, 12)
+                ArtworkView(urlString: art, size: 180, cornerRadius: 20)
+                    .shadow(color: colors.primary.opacity(0.28), radius: 22, y: 10)
+                    .padding(.top, 12)
                 Text(playlist.title).font(.title2.bold()).foregroundStyle(colors.onSurface).multilineTextAlignment(.center)
                 if let sub = playlist.subtitle { Text(sub).font(.subheadline).foregroundStyle(colors.onSurfaceMuted) }
 
@@ -386,30 +439,39 @@ struct PlaylistDetailView: View {
                             if let f = activeTracks.first { player.playTrack(f, in: activeTracks) }
                         } label: {
                             Label(l.isFa ? "پخش" : "Play", systemImage: "play.fill")
-                                .font(.subheadline.bold()).padding(.horizontal, 20).padding(.vertical, 10)
+                                .font(.subheadline.bold()).padding(.horizontal, 20).padding(.vertical, 11)
                                 .background(colors.primary).foregroundStyle(colors.background).clipShape(Capsule())
                         }
                         Button { downloads.enqueueBatch(activeTracks, maxKbps: library.qualityCap.rawValue) } label: {
                             Label(l.downloadAll, systemImage: "arrow.down.circle")
-                                .font(.subheadline.weight(.semibold)).padding(.horizontal, 14).padding(.vertical, 10)
-                                .background(colors.surfaceElevated).foregroundStyle(colors.onSurface).clipShape(Capsule())
+                                .font(.subheadline.weight(.semibold)).padding(.horizontal, 14).padding(.vertical, 11)
+                                .foregroundStyle(colors.onSurface)
+                                .sonovaGlass(in: Capsule(), colors: colors, interactive: true)
                         }
+                        .buttonStyle(.plain)
                         if let m3u = library.exportM3U(for: SonovaPlaylist(id: playlist.id, title: playlist.title, tracks: activeTracks)) {
                             ShareLink(item: m3u) {
                                 Image(systemName: "square.and.arrow.up")
-                                    .padding(10).background(colors.surfaceElevated).foregroundStyle(colors.primary).clipShape(Circle())
+                                    .frame(width: 40, height: 40)
+                                    .foregroundStyle(colors.primary)
+                                    .sonovaGlass(in: Circle(), colors: colors, interactive: true)
                             }
                         }
                     }
                 }
                 if isLoading { ProgressView().tint(colors.primary) }
-                LazyVStack(spacing: 0) {
-                    ForEach(activeTracks) { t in TrackRow(track: t, queueContext: activeTracks).padding(.horizontal) }
+                if !activeTracks.isEmpty {
+                    LazyVStack(spacing: 2) {
+                        ForEach(activeTracks) { t in TrackRow(track: t, queueContext: activeTracks) }
+                    }
+                    .padding(8)
+                    .sonovaFrostedPanel(colors: colors, cornerRadius: 22)
+                    .padding(.horizontal)
                 }
             }
-            .padding(.bottom, 130)
+            .padding(.bottom, 140)
         }
-        .background(colors.background.ignoresSafeArea())
+        .background(SonovaArtworkBackdrop(urlString: art))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if playlist.isRemoteCollection && tracks.isEmpty {

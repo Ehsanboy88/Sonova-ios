@@ -8,34 +8,60 @@ struct MainTabView: View {
 
     var body: some View {
         let l = L10n(lang: library.language)
-        ZStack(alignment: .bottom) {
-            TabView(selection: $tab) {
-                NavigationStack { HomeView(selectedTab: $tab) }
-                    .tabItem { Label(l.home, systemImage: "house.fill") }
-                    .tag(TabRoute.home)
+        Group {
+            if #available(iOS 26.1, *) {
+                TabView(selection: $tab) {
+                    Tab(l.home, systemImage: "house.fill", value: TabRoute.home) {
+                        NavigationStack { HomeView(selectedTab: $tab) }
+                    }
+                    Tab(l.radio, systemImage: "dot.radiowaves.left.and.right", value: TabRoute.radio) {
+                        NavigationStack { RadioView() }
+                    }
+                    Tab(l.library, systemImage: "music.note.list", value: TabRoute.library) {
+                        NavigationStack { LibraryView() }
+                    }
+                    Tab(l.settings, systemImage: "slider.horizontal.3", value: TabRoute.settings) {
+                        NavigationStack { SettingsView() }
+                    }
+                    Tab(l.search, systemImage: "magnifyingglass", value: TabRoute.search, role: .search) {
+                        NavigationStack { SearchView() }
+                    }
+                }
+                .tabBarMinimizeBehavior(player.currentTrack == nil ? .never : .onScrollDown)
+                .tabViewBottomAccessory(isEnabled: player.currentTrack != nil) {
+                    GlassTabMiniPlayer()
+                }
+            } else {
+                ZStack(alignment: .bottom) {
+                    TabView(selection: $tab) {
+                        NavigationStack { HomeView(selectedTab: $tab) }
+                            .tabItem { Label(l.home, systemImage: "house.fill") }
+                            .tag(TabRoute.home)
 
-                NavigationStack { SearchView() }
-                    .tabItem { Label(l.search, systemImage: "magnifyingglass") }
-                    .tag(TabRoute.search)
+                        NavigationStack { SearchView() }
+                            .tabItem { Label(l.search, systemImage: "magnifyingglass") }
+                            .tag(TabRoute.search)
 
-                NavigationStack { RadioView() }
-                    .tabItem { Label(l.radio, systemImage: "dot.radiowaves.left.and.right") }
-                    .tag(TabRoute.radio)
+                        NavigationStack { RadioView() }
+                            .tabItem { Label(l.radio, systemImage: "dot.radiowaves.left.and.right") }
+                            .tag(TabRoute.radio)
 
-                NavigationStack { LibraryView() }
-                    .tabItem { Label(l.library, systemImage: "music.note.list") }
-                    .tag(TabRoute.library)
+                        NavigationStack { LibraryView() }
+                            .tabItem { Label(l.library, systemImage: "music.note.list") }
+                            .tag(TabRoute.library)
 
-                NavigationStack { SettingsView() }
-                    .tabItem { Label(l.settings, systemImage: "slider.horizontal.3") }
-                    .tag(TabRoute.settings)
-            }
+                        NavigationStack { SettingsView() }
+                            .tabItem { Label(l.settings, systemImage: "slider.horizontal.3") }
+                            .tag(TabRoute.settings)
+                    }
 
-            if player.currentTrack != nil {
-                MiniPlayerBar()
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 58)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    if player.currentTrack != nil {
+                        MiniPlayerBar()
+                            .padding(.horizontal, 12)
+                            .padding(.bottom, 58)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
             }
         }
         .sheet(isPresented: Bindable(player).showFullPlayer) {
@@ -47,6 +73,7 @@ struct MainTabView: View {
                 .environment(\.layoutDirection, library.language.layoutDirection)
                 .preferredColorScheme(colors.isDark ? .dark : .light)
                 .tint(colors.primary)
+                .presentationDragIndicator(.visible)
         }
     }
 }

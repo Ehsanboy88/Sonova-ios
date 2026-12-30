@@ -11,164 +11,251 @@ struct FullPlayerView: View {
 
     var body: some View {
         let l = L10n(lang: library.language)
-        guard let track = player.currentTrack else { return AnyView(EmptyView()) }
+        if let track = player.currentTrack {
+            ZStack {
+                SonovaArtworkBackdrop(urlString: track.artworkURL)
 
-        return AnyView(
-            VStack(spacing: 16) {
-                // Grabber + source badge
-                HStack {
-                    Button { dismiss() } label: {
-                        Image(systemName: "chevron.down").font(.title3.weight(.semibold)).foregroundStyle(colors.onSurface)
-                    }
-                    Spacer()
-                    if !player.activeSourceBadge.isEmpty {
-                        Text(player.activeSourceBadge)
-                            .font(.caption2.weight(.bold))
-                            .padding(.horizontal, 10).padding(.vertical, 4)
-                            .background(player.isPreviewPlaying ? Color.orange.opacity(0.22) : colors.primary.opacity(0.18))
-                            .foregroundStyle(player.isPreviewPlaying ? .orange : colors.primary)
-                            .clipShape(Capsule())
-                    }
-                    Spacer()
-                    Button { showEQ = true } label: {
-                        Image(systemName: "slider.vertical.3").font(.title3).foregroundStyle(colors.primary)
-                    }
-                }
-                .padding(.horizontal)
-                .padding(.top, 10)
-
-                // View mode switcher (Player / Lyrics / Queue)
-                Picker("", selection: $panel) {
-                    Text(l.isFa ? "پخش" : "Player").tag(0)
-                    Text(l.lyrics).tag(1)
-                    Text("\(l.queue) (\(player.queue.count))").tag(2)
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-
-                if panel == 0 {
-                    Spacer(minLength: 4)
-                    ArtworkView(urlString: track.artworkURL, size: 280, cornerRadius: 24, fallbackIcon: track.isRadioStream ? "radio" : "music.note")
-                        .shadow(color: colors.primary.opacity(0.25), radius: 28, y: 12)
-                    Spacer(minLength: 4)
-                } else if panel == 1 {
-                    lyricsView
-                } else {
-                    queueView
-                }
-
-                // Track info + Favorite
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(player.liveRadioTitle.isEmpty ? track.title : player.liveRadioTitle)
-                            .font(.title3.bold()).foregroundStyle(colors.onSurface).lineLimit(1)
-                        Text(player.liveRadioTitle.isEmpty ? track.artist : track.title)
-                            .font(.subheadline).foregroundStyle(colors.onSurfaceMuted).lineLimit(1)
-                    }
-                    Spacer()
-                    Button { library.toggleFavorite(track) } label: {
-                        Image(systemName: library.isFavorite(track) ? "heart.fill" : "heart")
-                            .font(.title2).foregroundStyle(library.isFavorite(track) ? colors.primary : colors.onSurfaceMuted)
-                    }
-                }
-                .padding(.horizontal)
-
-                if let err = player.errorBanner {
-                    Text(err).font(.caption).foregroundStyle(.orange).padding(.horizontal)
-                }
-
-                // Scrubber
-                if !track.isRadioStream {
-                    VStack(spacing: 4) {
-                        Slider(
-                            value: Binding(
-                                get: { min(player.currentTime, max(player.duration, 1)) },
-                                set: { player.seek(to: $0) }
-                            ),
-                            in: 0...max(player.duration, 1)
-                        )
-                        .tint(colors.primary)
-                        HStack {
-                            Text(formatTime(player.currentTime))
-                            Spacer()
-                            Text(formatTime(player.duration))
+                VStack(spacing: 16) {
+                    // Top bar with floating glass controls
+                    HStack {
+                        Button { dismiss() } label: {
+                            Image(systemName: "chevron.down")
+                                .font(.body.weight(.bold))
+                                .foregroundStyle(colors.onSurface)
+                                .frame(width: 40, height: 40)
+                                .sonovaGlass(in: Circle(), colors: colors, interactive: true)
                         }
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(colors.onSurfaceMuted)
+                        .buttonStyle(.plain)
+
+                        Spacer()
+
+                        if !player.activeSourceBadge.isEmpty {
+                            HStack(spacing: 6) {
+                                if player.isPlaying && !player.isResolving {
+                                    SonovaEqualizerBars(isPlaying: true, color: player.isPreviewPlaying ? .orange : colors.primary, height: 11)
+                                }
+                                Text(player.activeSourceBadge)
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(player.isPreviewPlaying ? .orange : colors.primary)
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .sonovaGlass(
+                                in: Capsule(),
+                                colors: colors,
+                                tint: (player.isPreviewPlaying ? Color.orange : colors.primary).opacity(0.16)
+                            )
+                        }
+
+                        Spacer()
+
+                        Button { showEQ = true } label: {
+                            Image(systemName: "slider.vertical.3")
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(colors.primary)
+                                .frame(width: 40, height: 40)
+                                .sonovaGlass(in: Circle(), colors: colors, interactive: true)
+                        }
+                        .buttonStyle(.plain)
                     }
                     .padding(.horizontal)
-                }
+                    .padding(.top, 14)
 
-                // Transport buttons
-                HStack(spacing: 26) {
-                    Button { player.isShuffle.toggle() } label: {
-                        Image(systemName: "shuffle")
-                            .font(.title3).foregroundStyle(player.isShuffle ? colors.primary : colors.onSurfaceMuted)
+                    // Liquid Glass mode switcher (Player / Lyrics / Queue)
+                    SonovaGlassSegmented(
+                        options: [l.isFa ? "پخش" : "Player", l.lyrics, "\(l.queue) (\(player.queue.count))"],
+                        selection: $panel
+                    )
+                    .padding(.horizontal)
+
+                    if panel == 0 {
+                        Spacer(minLength: 4)
+                        ArtworkView(
+                            urlString: track.artworkURL,
+                            size: 292,
+                            cornerRadius: 28,
+                            fallbackIcon: track.isRadioStream ? "radio" : "music.note"
+                        )
+                        .scaleEffect(player.isPlaying ? 1.0 : 0.93)
+                        .shadow(color: colors.primary.opacity(player.isPlaying ? 0.34 : 0.14), radius: 34, y: 16)
+                        .animation(.spring(response: 0.45, dampingFraction: 0.72), value: player.isPlaying)
+                        Spacer(minLength: 4)
+                    } else if panel == 1 {
+                        lyricsView
+                            .sonovaFrostedPanel(colors: colors, cornerRadius: 24)
+                            .padding(.horizontal)
+                    } else {
+                        queueView
+                            .sonovaFrostedPanel(colors: colors, cornerRadius: 24)
+                            .padding(.horizontal)
                     }
-                    Button { player.previous() } label: {
-                        Image(systemName: "backward.fill").font(.title2).foregroundStyle(colors.onSurface)
+
+                    // Track info + Favorite glass button
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(player.liveRadioTitle.isEmpty ? track.title : player.liveRadioTitle)
+                                .font(.title2.weight(.bold))
+                                .foregroundStyle(colors.onSurface)
+                                .lineLimit(1)
+                            Text(player.liveRadioTitle.isEmpty ? track.artist : track.title)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(colors.onSurfaceMuted)
+                                .lineLimit(1)
+                        }
+                        Spacer()
+                        Button { library.toggleFavorite(track) } label: {
+                            Image(systemName: library.isFavorite(track) ? "heart.fill" : "heart")
+                                .font(.title3.weight(.semibold))
+                                .foregroundStyle(library.isFavorite(track) ? colors.primary : colors.onSurface)
+                                .frame(width: 44, height: 44)
+                                .sonovaGlass(
+                                    in: Circle(),
+                                    colors: colors,
+                                    interactive: true,
+                                    tint: library.isFavorite(track) ? colors.primary.opacity(0.22) : nil
+                                )
+                        }
+                        .buttonStyle(.plain)
                     }
-                    Button { player.togglePlayPause() } label: {
-                        ZStack {
-                            Circle().fill(colors.primary).frame(width: 68, height: 68)
-                            if player.isResolving {
-                                ProgressView().tint(colors.background)
-                            } else {
-                                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                                    .font(.title).foregroundStyle(colors.background)
+                    .padding(.horizontal)
+
+                    if let err = player.errorBanner {
+                        Text(err)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.orange)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .sonovaFrostedPanel(colors: colors, cornerRadius: 12)
+                            .padding(.horizontal)
+                    }
+
+                    // Scrubber
+                    if !track.isRadioStream {
+                        VStack(spacing: 4) {
+                            Slider(
+                                value: Binding(
+                                    get: { min(player.currentTime, max(player.duration, 1)) },
+                                    set: { player.seek(to: $0) }
+                                ),
+                                in: 0...max(player.duration, 1)
+                            )
+                            .tint(colors.primary)
+                            HStack {
+                                Text(formatTime(player.currentTime))
+                                Spacer()
+                                Text(formatTime(player.duration))
+                            }
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(colors.onSurfaceMuted)
+                        }
+                        .padding(.horizontal)
+                    }
+
+                    // Transport controls inside floating glass deck
+                    HStack(spacing: 22) {
+                        Button { player.isShuffle.toggle() } label: {
+                            Image(systemName: "shuffle")
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(player.isShuffle ? colors.primary : colors.onSurfaceMuted)
+                                .frame(width: 36, height: 36)
+                        }
+                        .buttonStyle(.plain)
+
+                        Button { player.previous() } label: {
+                            Image(systemName: "backward.fill")
+                                .font(.title2)
+                                .foregroundStyle(colors.onSurface)
+                                .frame(width: 42, height: 42)
+                        }
+                        .buttonStyle(.plain)
+
+                        Button { player.togglePlayPause() } label: {
+                            ZStack {
+                                Circle()
+                                    .fill(LinearGradient(colors: [colors.primary, colors.secondary], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                    .frame(width: 72, height: 72)
+                                    .shadow(color: colors.primary.opacity(0.45), radius: 18, y: 8)
+                                if player.isResolving {
+                                    ProgressView().tint(colors.background)
+                                } else {
+                                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                                        .font(.title.weight(.bold))
+                                        .foregroundStyle(colors.background)
+                                }
                             }
                         }
-                    }
-                    Button { player.next() } label: {
-                        Image(systemName: "forward.fill").font(.title2).foregroundStyle(colors.onSurface)
-                    }
-                    Button { player.repeatMode = player.repeatMode.next } label: {
-                        Image(systemName: player.repeatMode.iconName)
-                            .font(.title3).foregroundStyle(player.repeatMode == .off ? colors.onSurfaceMuted : colors.primary)
-                    }
-                }
-                .padding(.vertical, 4)
+                        .buttonStyle(.plain)
 
-                // Utility row: Speed · Sleep Timer · Radio Seed · Download
-                HStack {
-                    Menu {
-                        ForEach([Float(0.75), 1.0, 1.25, 1.5, 2.0], id: \.self) { r in
-                            Button("\(String(format: "%.2g", r))×") { player.setRate(r) }
+                        Button { player.next() } label: {
+                            Image(systemName: "forward.fill")
+                                .font(.title2)
+                                .foregroundStyle(colors.onSurface)
+                                .frame(width: 42, height: 42)
                         }
-                    } label: {
-                        Label("\(String(format: "%.2g", player.playbackRate))×", systemImage: "speedometer")
-                            .font(.caption.weight(.semibold))
-                    }
-                    Spacer()
-                    Menu {
-                        Button("Off") { player.setSleepTimer(minutes: 0) }
-                        ForEach([10, 15, 30, 45, 60], id: \.self) { m in
-                            Button("\(m) min") { player.setSleepTimer(minutes: m) }
+                        .buttonStyle(.plain)
+
+                        Button { player.repeatMode = player.repeatMode.next } label: {
+                            Image(systemName: player.repeatMode.iconName)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(player.repeatMode == .off ? colors.onSurfaceMuted : colors.primary)
+                                .frame(width: 36, height: 36)
                         }
-                    } label: {
-                        Label(
-                            player.sleepTimerRemaining > 0 ? "\(player.sleepTimerRemaining / 60):\(String(format: "%02d", player.sleepTimerRemaining % 60))" : l.sleepTimer,
-                            systemImage: "moon.zzz"
-                        ).font(.caption.weight(.semibold))
+                        .buttonStyle(.plain)
                     }
-                    Spacer()
-                    if !track.isRadioStream {
-                        Button {
-                            DownloadManager.shared.enqueue(track, maxKbps: library.qualityCap.rawValue)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 12)
+                    .sonovaGlass(in: Capsule(), colors: colors, interactive: false, elevated: true)
+                    .padding(.horizontal)
+
+                    // Utility glass pills: Speed · Sleep Timer · Download
+                    HStack(spacing: 10) {
+                        Menu {
+                            ForEach([Float(0.75), 1.0, 1.25, 1.5, 2.0], id: \.self) { r in
+                                Button("\(String(format: "%.2g", r))×") { player.setRate(r) }
+                            }
                         } label: {
-                            Image(systemName: track.isOfflineAvailable ? "checkmark.circle.fill" : "arrow.down.circle")
-                                .font(.title3)
+                            Label("\(String(format: "%.2g", player.playbackRate))×", systemImage: "speedometer")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(colors.onSurface)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 10)
+                                .sonovaGlass(in: Capsule(), colors: colors, interactive: true)
+                        }
+
+                        Menu {
+                            Button("Off") { player.setSleepTimer(minutes: 0) }
+                            ForEach([10, 15, 30, 45, 60], id: \.self) { m in
+                                Button("\(m) min") { player.setSleepTimer(minutes: m) }
+                            }
+                        } label: {
+                            Label(
+                                player.sleepTimerRemaining > 0 ? "\(player.sleepTimerRemaining / 60):\(String(format: "%02d", player.sleepTimerRemaining % 60))" : l.sleepTimer,
+                                systemImage: "moon.zzz.fill"
+                            )
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(player.sleepTimerRemaining > 0 ? colors.primary : colors.onSurface)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .sonovaGlass(in: Capsule(), colors: colors, interactive: true)
+                        }
+
+                        if !track.isRadioStream {
+                            Button {
+                                DownloadManager.shared.enqueue(track, maxKbps: library.qualityCap.rawValue)
+                            } label: {
+                                Image(systemName: track.isOfflineAvailable ? "checkmark.circle.fill" : "arrow.down.circle")
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(track.isOfflineAvailable ? colors.primary : colors.onSurface)
+                                    .frame(width: 44, height: 38)
+                                    .sonovaGlass(in: Capsule(), colors: colors, interactive: true)
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
+                    .padding(.horizontal)
+                    .padding(.bottom, 20)
                 }
-                .foregroundStyle(colors.onSurfaceMuted)
-                .padding(.horizontal, 24)
-                .padding(.bottom, 16)
             }
-            .background(
-                LinearGradient(colors: [colors.surfaceElevated, colors.background], startPoint: .top, endPoint: .bottom)
-                    .ignoresSafeArea()
-            )
             .sheet(isPresented: $showEQ) {
                 NavigationStack {
                     List {
@@ -187,12 +274,18 @@ struct FullPlayerView: View {
                                 }
                             }
                         }
+                        .listRowBackground(colors.surface.opacity(0.65))
                     }
+                    .scrollContentBackground(.hidden)
+                    .background(SonovaAmbientBackground())
                     .navigationTitle(l.equalizer)
                     .toolbar { Button("Done") { showEQ = false } }
                 }
+                .presentationDetents([.medium])
+                .preferredColorScheme(colors.isDark ? .dark : .light)
+                .tint(colors.primary)
             }
-        )
+        }
     }
 
     private var lyricsView: some View {
@@ -200,31 +293,37 @@ struct FullPlayerView: View {
             if player.lyrics.isEmpty {
                 Text(library.language == .fa ? "متن آهنگ پیدا نشد" : "No lyrics available")
                     .foregroundStyle(colors.onSurfaceMuted)
-                    .padding(.top, 80)
+                    .padding(.top, 90)
+                    .frame(maxWidth: .infinity)
             } else {
                 LazyVStack(alignment: .center, spacing: 14) {
                     ForEach(Array(player.lyrics.enumerated()), id: \.element.id) { idx, line in
                         let isActive = isCurrentLyric(index: idx)
                         Text(line.text)
-                            .font(isActive ? .title3.bold() : .body)
+                            .font(isActive ? .title3.weight(.bold) : .body)
                             .foregroundStyle(isActive ? colors.primary : colors.onSurfaceMuted)
                             .multilineTextAlignment(.center)
+                            .scaleEffect(isActive ? 1.04 : 1.0)
                             .padding(.horizontal)
+                            .animation(.easeOut(duration: 0.2), value: isActive)
                             .onTapGesture {
                                 if let t = line.timeSec { player.seek(to: t) }
                             }
                     }
                 }
-                .padding(.vertical, 20)
+                .padding(.vertical, 22)
             }
         }
-        .frame(maxHeight: 320)
+        .frame(maxHeight: 330)
     }
 
     private var queueView: some View {
         List {
             ForEach(Array(player.queue.enumerated()), id: \.offset) { idx, t in
-                HStack {
+                HStack(spacing: 10) {
+                    if idx == player.currentIndex {
+                        SonovaEqualizerBars(isPlaying: player.isPlaying, color: colors.primary, height: 14)
+                    }
                     VStack(alignment: .leading) {
                         Text(t.title).font(.subheadline.weight(idx == player.currentIndex ? .bold : .regular))
                             .foregroundStyle(idx == player.currentIndex ? colors.primary : colors.onSurface)
@@ -232,6 +331,7 @@ struct FullPlayerView: View {
                     }
                     Spacer()
                 }
+                .listRowBackground(Color.clear)
                 .contentShape(Rectangle())
                 .onTapGesture { player.playTrack(t, in: player.queue) }
             }
@@ -241,7 +341,8 @@ struct FullPlayerView: View {
             }
         }
         .listStyle(.plain)
-        .frame(maxHeight: 320)
+        .scrollContentBackground(.hidden)
+        .frame(maxHeight: 330)
         .environment(\.editMode, .constant(.active))
     }
 
